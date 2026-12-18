@@ -1,0 +1,10 @@
+---
+# Copy this file for each project and pass it with ansible-playbook -e @FILE.
+# Enable this only when the project needs Argo CD on its Kind cluster.
+install_argocd: true
+
+# Defaults to the project_name from the Terraform-generated inventory.
+# kind_cluster_name: my-project
+
+# Change only after checking Argo CD upgrade guidance and Kubernetes support.
+argocd_version: "v3.2.0"

@@ -1,0 +1,18 @@
+---
+- name: Install kubectl
+  shell: |
+    KUBE_VERSION=$(curl -L -s https://dl.k8s.io/release/stable.txt)
+    curl -LO "https://dl.k8s.io/release/${KUBE_VERSION}/bin/linux/{{ system_arch.stdout }}/kubectl"
+    chmod +x kubectl
+    mv kubectl /usr/local/bin/kubectl
+  args:
+    creates: /usr/local/bin/kubectl
+
+- name: Verify kubectl installation
+  command: kubectl version --client
+  register: kubectl_ver
+  changed_when: false
+
+- name: Display kubectl version
+  debug:
+    var: kubectl_ver.stdout

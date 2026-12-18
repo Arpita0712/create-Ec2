@@ -1,0 +1,62 @@
+---
+- name: Check that the selected Kind cluster is reachable
+  command:
+    argv:
+      - kubectl
+      - --kubeconfig=/root/.kube/config
+      - "--context=kind-{{ kind_cluster_name }}"
+      - cluster-info
+  changed_when: false
+
+- name: Check whether the Argo CD namespace exists
+  command:
+    argv:
+      - kubectl
+      - --kubeconfig=/root/.kube/config
+      - "--context=kind-{{ kind_cluster_name }}"
+      - get
+      - namespace
+      - argocd
+      - --ignore-not-found
+      - -o
+      - name
+  register: argocd_namespace
+  changed_when: false
+
+- name: Create the Argo CD namespace
+  command:
+    argv:
+      - kubectl
+      - --kubeconfig=/root/.kube/config
+      - "--context=kind-{{ kind_cluster_name }}"
+      - create
+      - namespace
+      - argocd
+  when: argocd_namespace.stdout | trim == ''
+
+- name: Apply the pinned Argo CD installation manifests
+  command:
+    argv:
+      - kubectl
+      - --kubeconfig=/root/.kube/config
+      - "--context=kind-{{ kind_cluster_name }}"
+      - apply
+      - --server-side
+      - -n
+      - argocd
+      - -f
+      - "https://raw.githubusercontent.com/argoproj/argo-cd/{{ argocd_version }}/manifests/install.yaml"
+
+- name: Wait for the Argo CD server to be ready
+  command:
+    argv:
+      - kubectl
+      - --kubeconfig=/root/.kube/config
+      - "--context=kind-{{ kind_cluster_name }}"
+      - -n
+      - argocd
+      - rollout
+      - status
+      - deployment/argocd-server
+      - --timeout=600s
+  changed_when: false

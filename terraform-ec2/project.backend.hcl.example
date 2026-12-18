@@ -1,0 +1,4 @@
+# Copy to a project-specific .backend.hcl file before terraform init.
+bucket = "replace-with-your-existing-state-bucket"
+key    = "my-project/ec2.tfstate"
+region = "us-east-1"

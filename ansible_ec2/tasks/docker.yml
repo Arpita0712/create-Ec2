@@ -1,0 +1,29 @@
+---
+- name: Update apt cache and install Docker & dependencies
+  apt:
+    name:
+      - docker.io
+      - docker-compose-v2
+      - curl
+      - tar
+    state: present
+    update_cache: true
+
+- name: Enable and start Docker service
+  systemd:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Add ubuntu user to docker group
+  user:
+    name: ubuntu
+    groups: docker
+    append: true
+
+- name: Verify Docker installation and daemon
+  command: "{{ item }}"
+  loop:
+    - docker --version
+    - docker ps
+  changed_when: false

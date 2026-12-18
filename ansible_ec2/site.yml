@@ -1,0 +1,54 @@
+---
+- name: Configure EC2 Server
+  hosts: ec2
+  become: true
+  vars:
+    kind_version: "v0.27.0"
+    kind_cluster_name: "{{ project_name | default('project') }}"
+    install_docker: true
+    configure_swap: true
+    install_kind: true
+    install_kubectl: true
+    install_helm: true
+    install_argocd: true
+    argocd_version: "v3.2.0"
+
+  pre_tasks:
+    - name: Install curl for Kubernetes tools when Docker setup is skipped
+      apt:
+        name: curl
+        state: present
+        update_cache: true
+      when:
+        - not (install_docker | bool)
+        - (install_kind | bool) or (install_kubectl | bool) or (install_helm | bool)
+
+    - name: Detect system architecture
+      command: dpkg --print-architecture
+      register: system_arch
+      changed_when: false
+
+  tasks:
+    - name: Set up Docker
+      import_tasks: tasks/docker.yml
+      when: install_docker | bool
+
+    - name: Set up swap
+      import_tasks: tasks/swap.yml
+      when: configure_swap | bool
+
+    - name: Install kubectl
+      import_tasks: tasks/kubectl.yml
+      when: install_kubectl | bool
+
+    - name: Install Helm
+      import_tasks: tasks/helm.yml
+      when: install_helm | bool
+
+    - name: Set up Kind
+      import_tasks: tasks/kind.yml
+      when: install_kind | bool
+
+    - name: Install Argo CD
+      import_tasks: tasks/argocd.yml
+      when: install_argocd | bool

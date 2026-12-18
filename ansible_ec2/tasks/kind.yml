@@ -1,0 +1,56 @@
+---
+- name: Install Kind (Kubernetes in Docker)
+  shell: |
+    curl -Lo ./kind "https://kind.sigs.k8s.io/dl/{{ kind_version }}/kind-linux-{{ system_arch.stdout }}"
+    chmod +x ./kind
+    mv ./kind /usr/local/bin/kind
+  args:
+    creates: /usr/local/bin/kind
+
+- name: Verify Kind installation
+  command: kind version
+  register: kind_ver
+  changed_when: false
+
+- name: Display Kind version
+  debug:
+    var: kind_ver.stdout
+
+- name: List existing kind clusters
+  command: kind get clusters
+  register: kind_clusters
+  changed_when: false
+
+- name: Create kind cluster
+  command: "kind create cluster --name {{ kind_cluster_name }}"
+  when: kind_cluster_name not in kind_clusters.stdout_lines
+
+- name: Check existing kubeconfig contexts
+  command: kubectl config get-contexts -o name
+  register: kube_contexts
+  changed_when: false
+
+- name: Export kind kubeconfig when the context is missing
+  command: "kind export kubeconfig --name {{ kind_cluster_name }}"
+  when: "('kind-' ~ kind_cluster_name) not in kube_contexts.stdout_lines"
+
+- name: Create ubuntu kubeconfig directory
+  file:
+    path: /home/ubuntu/.kube
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0700"
+
+- name: Copy kubeconfig to ubuntu user
+  copy:
+    src: /root/.kube/config
+    dest: /home/ubuntu/.kube/config
+    owner: ubuntu
+    group: ubuntu
+    mode: "0600"
+    remote_src: true
+
+- name: Verify kind cluster
+  command: "kubectl cluster-info --context kind-{{ kind_cluster_name }}"
+  changed_when: false
